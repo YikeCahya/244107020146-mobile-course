@@ -42,6 +42,10 @@ widget.
 - Unit test berhasil untuk query kosong, case-insensitive, dan no-result.
 - Widget test berhasil untuk pencarian dan empty state.
 - Static analysis dipakai untuk mengecek import lintas layer dan API.
+- Uji manual HP:
+  - [query cocok `selasa`](../screenshots/search-match.jpeg)
+  - [query tak cocok `makan`](../screenshots/search-empty.jpeg)
+  - [query kosong menampilkan semua catatan](../screenshots/search-all.jpeg)
 
 ## Refleksi
 

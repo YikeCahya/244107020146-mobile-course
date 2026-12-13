@@ -37,4 +37,6 @@ Isi status hasil aktual setelah verifikasi selesai:
 | Unit search test | 3 test lulus |
 | Widget search test | 5 test lulus |
 | Full `flutter test` | 14 test lulus |
-| Uji manual 3 query | Belum ada screenshot; gunakan `screenshots/` |
+| Query cocok: `selasa` | [Screenshot](screenshots/search-match.jpeg) |
+| Query tak cocok: `makan` | [Screenshot](screenshots/search-empty.jpeg) |
+| Query kosong | [Screenshot](screenshots/search-all.jpeg) |
