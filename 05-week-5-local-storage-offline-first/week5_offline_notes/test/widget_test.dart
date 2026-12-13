@@ -38,12 +38,50 @@ void main() {
 
     await tester.tap(find.byTooltip('Tambah catatan'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, '   ');
+    await tester.enterText(
+      find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextField),
+          )
+          .first,
+      '   ',
+    );
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
 
     expect(find.text('Judul tidak boleh kosong'), findsOneWidget);
     expect(repository.savedTitle, isNull);
+  });
+
+  testWidgets('mencari judul dan menampilkan empty state', (tester) async {
+    final repository = _FakeNoteRepository()
+      ..notes = [
+        Note(title: 'Belanja Mingguan', updatedAt: DateTime.now()),
+        Note(title: 'Belajar Flutter', updatedAt: DateTime.now()),
+      ];
+
+    await tester.pumpWidget(
+      MyApp(noteRepository: repository, syncService: _FakeSyncService()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('note-search-field')),
+      'belanja',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Belanja Mingguan'), findsOneWidget);
+    expect(find.text('Belajar Flutter'), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const Key('note-search-field')),
+      'tidak ada',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tidak ada catatan yang cocok.'), findsOneWidget);
   });
 
   testWidgets('shows a simple notes page', (tester) async {
@@ -62,8 +100,12 @@ void main() {
 
     await tester.tap(find.byTooltip('Tambah catatan'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'Belajar Flutter');
-    await tester.enterText(find.byType(TextField).last, 'Catatan offline');
+    final dialogFields = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(dialogFields.first, 'Belajar Flutter');
+    await tester.enterText(dialogFields.last, 'Catatan offline');
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
 

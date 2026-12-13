@@ -8,6 +8,7 @@ import 'data/models/post.dart';
 import 'data/repositories/note_repository.dart';
 import 'data/repositories/post_repository.dart';
 import 'data/sync.dart';
+import 'core/search_notes.dart';
 import 'pages/note_detail_page.dart';
 import 'widgets/new_note_dialog.dart';
 import 'widgets/note_tile.dart';
@@ -135,6 +136,14 @@ class _NotesPageState extends State<NotesPage> {
   bool _loading = true;
   bool _syncing = false;
   String? _error;
+  String _query = '';
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -210,6 +219,7 @@ class _NotesPageState extends State<NotesPage> {
   @override
   Widget build(BuildContext context) {
     final dirtyCount = _notes.where((note) => note.dirty).length;
+    final filteredNotes = searchNotesByTitle(_notes, _query);
 
     return Scaffold(
       body: _loading
@@ -218,6 +228,28 @@ class _NotesPageState extends State<NotesPage> {
           ? Center(child: Text(_error!))
           : Column(
               children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: TextField(
+                    key: const Key('note-search-field'),
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      labelText: 'Cari judul catatan',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _query.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Hapus pencarian',
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _query = '');
+                              },
+                              icon: const Icon(Icons.clear),
+                            ),
+                    ),
+                    onChanged: (value) => setState(() => _query = value),
+                  ),
+                ),
                 ListTile(
                   title: Text(
                     dirtyCount == 0
@@ -237,16 +269,18 @@ class _NotesPageState extends State<NotesPage> {
                   ),
                 ),
                 Expanded(
-                  child: _notes.isEmpty
-                      ? const Center(
+                  child: filteredNotes.isEmpty
+                      ? Center(
                           child: Text(
-                            'Belum ada catatan. Tekan + untuk menambah.',
+                            _notes.isEmpty
+                                ? 'Belum ada catatan. Tekan + untuk menambah.'
+                                : 'Tidak ada catatan yang cocok.',
                           ),
                         )
                       : ListView.builder(
-                          itemCount: _notes.length,
+                          itemCount: filteredNotes.length,
                           itemBuilder: (context, index) {
-                            final note = _notes[index];
+                            final note = filteredNotes[index];
                             return NoteTile(
                               note: note,
                               onTap: note.id == null
