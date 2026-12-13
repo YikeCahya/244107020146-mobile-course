@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:week5_offline_notes/core/validate.dart';
 import 'package:week5_offline_notes/data/local/note.dart';
 import 'package:week5_offline_notes/data/repositories/note_repository.dart';
 
@@ -21,6 +22,15 @@ class FakeNoteRepository extends NoteRepository {
 }
 
 void main() {
+  test('validateNoteTitle menolak null dan judul berisi spasi', () {
+    expect(validateNoteTitle(null), 'Judul tidak boleh kosong');
+    expect(validateNoteTitle('   '), 'Judul tidak boleh kosong');
+  });
+
+  test('validateNoteTitle menerima judul yang memiliki karakter', () {
+    expect(validateNoteTitle('Belajar Flutter'), isNull);
+  });
+
   test('fromMap aman terhadap field yang hilang', () {
     final note = Note.fromMap({'title': 'Belanja'});
     expect(note.title, 'Belanja');

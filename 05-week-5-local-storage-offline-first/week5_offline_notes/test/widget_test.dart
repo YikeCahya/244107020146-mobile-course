@@ -29,6 +29,23 @@ void main() {
     expect(find.textContaining('DioException'), findsNothing);
   });
 
+  testWidgets('menolak catatan dengan judul kosong', (tester) async {
+    final repository = _FakeNoteRepository();
+    await tester.pumpWidget(
+      MyApp(noteRepository: repository, syncService: _FakeSyncService()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Tambah catatan'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '   ');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Judul tidak boleh kosong'), findsOneWidget);
+    expect(repository.savedTitle, isNull);
+  });
+
   testWidgets('shows a simple notes page', (tester) async {
     final repository = _FakeNoteRepository();
     await tester.pumpWidget(

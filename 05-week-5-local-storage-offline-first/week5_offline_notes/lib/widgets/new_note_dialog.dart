@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:week5_offline_notes/core/validate.dart';
 
 class NewNoteDialog extends StatefulWidget {
   const NewNoteDialog({super.key});
@@ -10,6 +11,7 @@ class NewNoteDialog extends StatefulWidget {
 class _NewNoteDialogState extends State<NewNoteDialog> {
   final _titleController = TextEditingController();
   final _bodyController = TextEditingController();
+  String? _titleError;
 
   @override
   void dispose() {
@@ -28,7 +30,15 @@ class _NewNoteDialogState extends State<NewNoteDialog> {
           TextField(
             controller: _titleController,
             autofocus: true,
-            decoration: const InputDecoration(labelText: 'Judul'),
+            decoration: InputDecoration(
+              labelText: 'Judul',
+              errorText: _titleError,
+            ),
+            onChanged: (_) {
+              if (_titleError != null) {
+                setState(() => _titleError = null);
+              }
+            },
           ),
           TextField(
             controller: _bodyController,
@@ -43,10 +53,16 @@ class _NewNoteDialogState extends State<NewNoteDialog> {
         ),
         FilledButton(
           onPressed: () {
-            final title = _titleController.text.trim();
-            if (title.isNotEmpty) {
-              Navigator.pop(context, (title, _bodyController.text.trim()));
+            final titleError = validateNoteTitle(_titleController.text);
+            if (titleError != null) {
+              setState(() => _titleError = titleError);
+              return;
             }
+
+            Navigator.pop(context, (
+              _titleController.text.trim(),
+              _bodyController.text.trim(),
+            ));
           },
           child: const Text('Simpan'),
         ),
