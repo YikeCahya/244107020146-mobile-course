@@ -46,4 +46,5 @@ Ambil screenshot dari dialog validasi saat judul berisi spasi. Simpan sebagai
 - PR: satu fitur validasi judul catatan
 - Target: `develop`
 - Issue: ditutup dengan `Closes #<nomor-issue>`
-- Review: tes, arsitektur, edge case, dan keterbacaan
+- Review: simulasi mandiri untuk tes, arsitektur, edge case, dan keterbacaan
+- Status review: belum ada peer review nyata; reviewer sejawat belum tersedia
