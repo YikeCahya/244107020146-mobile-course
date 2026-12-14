@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'ai/ai_service.dart';
 import 'data/local/note.dart';
 import 'data/models/post.dart';
 import 'data/repositories/note_repository.dart';
@@ -10,6 +11,7 @@ import 'data/repositories/post_repository.dart';
 import 'data/sync.dart';
 import 'core/search_notes.dart';
 import 'pages/note_detail_page.dart';
+import 'pages/ai_chat_page.dart';
 import 'widgets/new_note_dialog.dart';
 import 'widgets/note_tile.dart';
 
@@ -23,11 +25,13 @@ class MyApp extends StatefulWidget {
     this.noteRepository,
     this.postRepository,
     this.syncService,
+    this.aiService,
   });
 
   final NoteRepository? noteRepository;
   final PostRepository? postRepository;
   final SyncService? syncService;
+  final AiService? aiService;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -36,6 +40,7 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   late final NoteRepository _notes;
   late final SyncService _sync;
+  late final AiService _ai;
   late final GoRouter _router;
 
   @override
@@ -45,12 +50,16 @@ class _MyAppState extends State<MyApp> {
     _sync =
         widget.syncService ??
         SyncService(postRepository: widget.postRepository);
+    _ai = widget.aiService ?? AiService.platform();
     _router = GoRouter(
       routes: [
         GoRoute(
           path: '/',
-          builder: (context, state) =>
-              HomePage(noteRepository: _notes, syncService: _sync),
+          builder: (context, state) => HomePage(
+            noteRepository: _notes,
+            syncService: _sync,
+            aiService: _ai,
+          ),
         ),
         GoRoute(
           path: '/note/:id',
@@ -87,15 +96,17 @@ class HomePage extends StatelessWidget {
     super.key,
     required this.noteRepository,
     required this.syncService,
+    required this.aiService,
   });
 
   final NoteRepository noteRepository;
   final SyncService syncService;
+  final AiService aiService;
 
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Catatan Offline'),
@@ -103,6 +114,7 @@ class HomePage extends StatelessWidget {
             tabs: [
               Tab(text: 'Catatan', icon: Icon(Icons.note_alt_outlined)),
               Tab(text: 'Posts', icon: Icon(Icons.cloud_download_outlined)),
+              Tab(text: 'AI Chat', icon: Icon(Icons.chat_bubble_outline)),
             ],
           ),
         ),
@@ -110,6 +122,7 @@ class HomePage extends StatelessWidget {
           children: [
             NotesPage(repository: noteRepository, syncService: syncService),
             PostsPage(syncService: syncService),
+            AiChatPage(aiService: aiService),
           ],
         ),
       ),
