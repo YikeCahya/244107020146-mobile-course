@@ -70,6 +70,7 @@ void main() {
       find.byKey(const Key('note-search-field')),
       'belanja',
     );
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
     expect(find.text('Belanja Mingguan'), findsOneWidget);
@@ -79,6 +80,7 @@ void main() {
       find.byKey(const Key('note-search-field')),
       'tidak ada',
     );
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
     expect(find.text('Tidak ada catatan yang cocok.'), findsOneWidget);
@@ -144,6 +146,53 @@ void main() {
     expect(find.text('Detail catatan'), findsOneWidget);
     expect(find.text('Isi dari repository'), findsOneWidget);
   });
+
+  testWidgets('loads notes in pages and debounces search queries', (
+    tester,
+  ) async {
+    final repository = _FakeNoteRepository()
+      ..notes = List.generate(
+        45,
+        (index) => Note(
+          id: index + 1,
+          title: 'Catatan $index',
+          updatedAt: DateTime(2026, 10, 1).add(Duration(minutes: index)),
+        ),
+      );
+
+    await tester.pumpWidget(
+      MyApp(noteRepository: repository, syncService: _FakeSyncService()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(repository.pageOffsets, [0]);
+    await tester.drag(
+      find.byKey(const Key('notes-list')),
+      const Offset(0, -10000),
+    );
+    await tester.pumpAndSettle();
+
+    expect(repository.pageOffsets, [0, 40]);
+    await tester.drag(
+      find.byKey(const Key('notes-list')),
+      const Offset(0, -10000),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Catatan 44'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('note-search-field')),
+      'catatan 4',
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(repository.pageOffsets, [0, 40]);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+
+    expect(repository.pageOffsets, [0, 40, 0]);
+    expect(find.text('Catatan 4'), findsOneWidget);
+    expect(find.text('Catatan 40'), findsOneWidget);
+  });
 }
 
 class _FakeSyncService extends SyncService {
@@ -175,11 +224,29 @@ class _OfflineSyncService extends _FakeSyncService {
 
 class _FakeNoteRepository extends NoteRepository {
   List<Note> notes = [];
+  final List<int> pageOffsets = [];
   String? savedTitle;
   int? requestedNoteId;
 
   @override
   Future<List<Note>> fetchNotes() async => notes;
+
+  @override
+  Future<List<Note>> fetchNotesPage({
+    required int limit,
+    required int offset,
+    String query = '',
+  }) async {
+    pageOffsets.add(offset);
+    final normalizedQuery = query.trim().toLowerCase();
+    final matchingNotes = notes.where(
+      (note) => note.title.toLowerCase().contains(normalizedQuery),
+    );
+    return matchingNotes.skip(offset).take(limit).toList();
+  }
+
+  @override
+  Future<int> countDirty() async => notes.where((note) => note.dirty).length;
 
   @override
   Future<Note?> fetchNoteById(int id) async {

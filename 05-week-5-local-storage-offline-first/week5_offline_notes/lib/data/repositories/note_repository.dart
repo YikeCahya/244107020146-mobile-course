@@ -25,6 +25,35 @@ class NoteRepository {
     return rows.map(Note.fromMap).toList();
   }
 
+  Future<List<Note>> fetchNotesPage({
+    required int limit,
+    required int offset,
+    String query = '',
+  }) async {
+    if (limit <= 0) {
+      throw ArgumentError.value(limit, 'limit', 'Must be greater than zero.');
+    }
+    if (offset < 0) {
+      throw ArgumentError.value(offset, 'offset', 'Must not be negative.');
+    }
+
+    final normalizedQuery = query.trim().toLowerCase();
+    final escapedQuery = normalizedQuery
+        .replaceAll(r'\', r'\\')
+        .replaceAll('%', r'\%')
+        .replaceAll('_', r'\_');
+    final db = await _openDb();
+    final rows = await db.query(
+      'notes',
+      where: normalizedQuery.isEmpty ? null : "LOWER(title) LIKE ? ESCAPE '\\'",
+      whereArgs: normalizedQuery.isEmpty ? null : ['%$escapedQuery%'],
+      orderBy: 'updated_at DESC',
+      limit: limit,
+      offset: offset,
+    );
+    return rows.map(Note.fromMap).toList();
+  }
+
   Future<int> countDirty() async {
     final db = await _openDb();
     final result = await db.rawQuery(

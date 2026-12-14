@@ -9,7 +9,6 @@ import 'data/models/post.dart';
 import 'data/repositories/note_repository.dart';
 import 'data/repositories/post_repository.dart';
 import 'data/sync.dart';
-import 'core/search_notes.dart';
 import 'pages/note_detail_page.dart';
 import 'pages/ai_chat_page.dart';
 import 'widgets/new_note_dialog.dart';
@@ -145,38 +144,128 @@ class NotesPage extends StatefulWidget {
 }
 
 class _NotesPageState extends State<NotesPage> {
+  static const _pageSize = 40;
+
   List<Note> _notes = [];
   bool _loading = true;
+  bool _loadingMore = false;
   bool _syncing = false;
+  bool _hasMore = true;
+  int _dirtyCount = 0;
+  int _loadGeneration = 0;
   String? _error;
+  String? _pageError;
   String _query = '';
   final TextEditingController _searchController = TextEditingController();
+  final ValueNotifier<String> _searchText = ValueNotifier('');
+  final ScrollController _notesScrollController = ScrollController();
+  Timer? _searchDebounce;
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _searchText.dispose();
     _searchController.dispose();
+    _notesScrollController
+      ..removeListener(_loadNextPageWhenNeeded)
+      ..dispose();
     super.dispose();
   }
 
   @override
   void initState() {
     super.initState();
-    _loadNotes();
+    _notesScrollController.addListener(_loadNextPageWhenNeeded);
+    unawaited(_loadFirstPage(refreshDirtyCount: true));
   }
 
-  Future<void> _loadNotes() async {
+  Future<void> _loadFirstPage({
+    String? query,
+    bool refreshDirtyCount = false,
+  }) async {
+    final generation = ++_loadGeneration;
+    final nextQuery = (query ?? _query).trim();
+    if (_notesScrollController.hasClients &&
+        _notesScrollController.offset > 0) {
+      _notesScrollController.jumpTo(0);
+    }
+    setState(() {
+      _query = nextQuery;
+      _notes = [];
+      _loading = true;
+      _loadingMore = false;
+      _hasMore = true;
+      _error = null;
+      _pageError = null;
+    });
+
     try {
-      final notes = await widget.repository.fetchNotes();
-      if (!mounted) return;
+      final notesFuture = widget.repository.fetchNotesPage(
+        limit: _pageSize + 1,
+        offset: 0,
+        query: nextQuery,
+      );
+      final notes = await notesFuture;
+      final dirtyCount = refreshDirtyCount
+          ? await widget.repository.countDirty()
+          : _dirtyCount;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
-        _notes = notes;
-        _error = null;
+        _notes = notes.take(_pageSize).toList();
+        _dirtyCount = dirtyCount;
+        _hasMore = notes.length > _pageSize;
+        _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
-      setState(() => _error = 'Catatan gagal dimuat: $error');
-    } finally {
-      if (mounted) setState(() => _loading = false);
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _error = 'Catatan gagal dimuat: $error';
+        _loading = false;
+      });
+    }
+  }
+
+  void _scheduleSearch(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 250), () {
+      unawaited(_loadFirstPage(query: value));
+    });
+  }
+
+  void _loadNextPageWhenNeeded() {
+    if (!_notesScrollController.hasClients ||
+        _notesScrollController.position.extentAfter >= 300) {
+      return;
+    }
+    unawaited(_loadNextPage());
+  }
+
+  Future<void> _loadNextPage() async {
+    if (_loading || _loadingMore || !_hasMore || _pageError != null) return;
+    final generation = _loadGeneration;
+    setState(() {
+      _loadingMore = true;
+      _pageError = null;
+    });
+
+    try {
+      final notes = await widget.repository.fetchNotesPage(
+        limit: _pageSize + 1,
+        offset: _notes.length,
+        query: _query,
+      );
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _notes.addAll(notes.take(_pageSize));
+        _hasMore = notes.length > _pageSize;
+        _loadingMore = false;
+      });
+    } catch (error) {
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _loadingMore = false;
+        _pageError = 'Gagal memuat catatan berikutnya: $error';
+      });
     }
   }
 
@@ -189,7 +278,7 @@ class _NotesPageState extends State<NotesPage> {
 
     try {
       await widget.repository.addNote(title: result.$1, body: result.$2);
-      await _loadNotes();
+      await _loadFirstPage(refreshDirtyCount: true);
     } catch (error) {
       if (mounted) _showMessage('Catatan gagal disimpan: $error');
     }
@@ -199,7 +288,7 @@ class _NotesPageState extends State<NotesPage> {
     if (note.id == null) return;
     try {
       await widget.repository.deleteNote(note.id!);
-      await _loadNotes();
+      await _loadFirstPage(refreshDirtyCount: true);
     } catch (error) {
       if (mounted) _showMessage('Catatan gagal dihapus: $error');
     }
@@ -209,7 +298,7 @@ class _NotesPageState extends State<NotesPage> {
     setState(() => _syncing = true);
     try {
       final count = await widget.syncService.syncNotes();
-      await _loadNotes();
+      await _loadFirstPage(refreshDirtyCount: true);
       if (mounted) {
         _showMessage(
           count == 0
@@ -231,9 +320,6 @@ class _NotesPageState extends State<NotesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final dirtyCount = _notes.where((note) => note.dirty).length;
-    final filteredNotes = searchNotesByTitle(_notes, _query);
-
     return Scaffold(
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -243,31 +329,38 @@ class _NotesPageState extends State<NotesPage> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: TextField(
-                    key: const Key('note-search-field'),
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      labelText: 'Cari judul catatan',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _query.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Hapus pencarian',
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => _query = '');
-                              },
-                              icon: const Icon(Icons.clear),
-                            ),
+                  child: ValueListenableBuilder<String>(
+                    valueListenable: _searchText,
+                    builder: (context, searchText, child) => TextField(
+                      key: const Key('note-search-field'),
+                      controller: _searchController,
+                      decoration: InputDecoration(
+                        labelText: 'Cari judul catatan',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: searchText.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Hapus pencarian',
+                                onPressed: () {
+                                  _searchController.clear();
+                                  _searchText.value = '';
+                                  _scheduleSearch('');
+                                },
+                                icon: const Icon(Icons.clear),
+                              ),
+                      ),
+                      onChanged: (value) {
+                        _searchText.value = value;
+                        _scheduleSearch(value);
+                      },
                     ),
-                    onChanged: (value) => setState(() => _query = value),
                   ),
                 ),
                 ListTile(
                   title: Text(
-                    dirtyCount == 0
+                    _dirtyCount == 0
                         ? 'Catatan disimpan di perangkat'
-                        : '$dirtyCount catatan belum disinkronkan',
+                        : '$_dirtyCount catatan belum disinkronkan',
                   ),
                   trailing: TextButton.icon(
                     onPressed: _syncing ? null : _syncNotes,
@@ -282,18 +375,40 @@ class _NotesPageState extends State<NotesPage> {
                   ),
                 ),
                 Expanded(
-                  child: filteredNotes.isEmpty
+                  child: _notes.isEmpty
                       ? Center(
                           child: Text(
-                            _notes.isEmpty
+                            _query.isEmpty
                                 ? 'Belum ada catatan. Tekan + untuk menambah.'
                                 : 'Tidak ada catatan yang cocok.',
                           ),
                         )
                       : ListView.builder(
-                          itemCount: filteredNotes.length,
+                          key: const Key('notes-list'),
+                          controller: _notesScrollController,
+                          itemCount:
+                              _notes.length +
+                              (_hasMore || _loadingMore || _pageError != null
+                                  ? 1
+                                  : 0),
                           itemBuilder: (context, index) {
-                            final note = filteredNotes[index];
+                            if (index == _notes.length) {
+                              if (_pageError != null) {
+                                return Center(
+                                  child: TextButton(
+                                    onPressed: _loadNextPage,
+                                    child: Text(_pageError!),
+                                  ),
+                                );
+                              }
+                              return const Center(
+                                child: Padding(
+                                  padding: EdgeInsets.all(16),
+                                  child: CircularProgressIndicator(),
+                                ),
+                              );
+                            }
+                            final note = _notes[index];
                             return NoteTile(
                               note: note,
                               onTap: note.id == null
