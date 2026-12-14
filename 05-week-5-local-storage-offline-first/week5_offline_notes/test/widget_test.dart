@@ -54,6 +54,21 @@ void main() {
     expect(repository.savedTitle, isNull);
   });
 
+  testWidgets('menampilkan error saat daftar catatan gagal dimuat', (
+    tester,
+  ) async {
+    final repository = _FakeNoteRepository()
+      ..pageError = Exception('database tidak tersedia');
+
+    await tester.pumpWidget(
+      MyApp(noteRepository: repository, syncService: _FakeSyncService()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Catatan gagal dimuat:'), findsOneWidget);
+    expect(find.textContaining('database tidak tersedia'), findsOneWidget);
+  });
+
   testWidgets('mencari judul dan menampilkan empty state', (tester) async {
     final repository = _FakeNoteRepository()
       ..notes = [
@@ -227,6 +242,7 @@ class _FakeNoteRepository extends NoteRepository {
   final List<int> pageOffsets = [];
   String? savedTitle;
   int? requestedNoteId;
+  Object? pageError;
 
   @override
   Future<List<Note>> fetchNotes() async => notes;
@@ -238,6 +254,7 @@ class _FakeNoteRepository extends NoteRepository {
     String query = '',
   }) async {
     pageOffsets.add(offset);
+    if (pageError != null) throw pageError!;
     final normalizedQuery = query.trim().toLowerCase();
     final matchingNotes = notes.where(
       (note) => note.title.toLowerCase().contains(normalizedQuery),

@@ -22,14 +22,35 @@ class FakeNoteRepository extends NoteRepository {
 }
 
 void main() {
-  test('validateNoteTitle menolak null dan judul berisi spasi', () {
-    expect(validateNoteTitle(null), 'Judul tidak boleh kosong');
-    expect(validateNoteTitle('   '), 'Judul tidak boleh kosong');
+  group('validateNoteTitle', () {
+    test('menolak null, kosong, dan judul berisi spasi', () {
+      expect(validateNoteTitle(null), 'Judul tidak boleh kosong');
+      expect(validateNoteTitle(''), 'Judul tidak boleh kosong');
+      expect(validateNoteTitle('   '), 'Judul tidak boleh kosong');
+    });
+
+    test('menerima judul yang memiliki karakter', () {
+      expect(validateNoteTitle('Belajar Flutter'), isNull);
+    });
   });
 
-  test('validateNoteTitle menerima judul yang memiliki karakter', () {
-    expect(validateNoteTitle('Belajar Flutter'), isNull);
-  });
+  test(
+    'fetchNotesPage menolak limit dan offset tidak valid sebelum akses DB',
+    () async {
+      final repository = NoteRepository(
+        openDb: () => throw StateError('Database tidak boleh dibuka'),
+      );
+
+      await expectLater(
+        repository.fetchNotesPage(limit: 0, offset: 0),
+        throwsArgumentError,
+      );
+      await expectLater(
+        repository.fetchNotesPage(limit: 10, offset: -1),
+        throwsArgumentError,
+      );
+    },
+  );
 
   test('fromMap aman terhadap field yang hilang', () {
     final note = Note.fromMap({'title': 'Belanja'});
