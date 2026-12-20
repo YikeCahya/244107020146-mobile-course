@@ -10,8 +10,8 @@ class SyncService {
   SyncService({
     PostRepository? postRepository,
     Future<Database> Function()? openDb,
-  })  : _postRepository = postRepository ?? PostRepository(),
-        _openDb = openDb ?? openNotesDb;
+  }) : _postRepository = postRepository ?? PostRepository(),
+       _openDb = openDb ?? openNotesDb;
 
   final PostRepository _postRepository;
   final Future<Database> Function() _openDb;
@@ -36,15 +36,11 @@ class SyncService {
       final batch = txn.batch();
       final cachedAt = DateTime.now().toIso8601String();
       for (final post in posts) {
-        batch.insert(
-          'cached_posts',
-          {
-            'id': post.id,
-            'payload': jsonEncode(post.toJson()),
-            'cached_at': cachedAt,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        batch.insert('cached_posts', {
+          'id': post.id,
+          'payload': jsonEncode(post.toJson()),
+          'cached_at': cachedAt,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
       await batch.commit(noResult: true);
     });

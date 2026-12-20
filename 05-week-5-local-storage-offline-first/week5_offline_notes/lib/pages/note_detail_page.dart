@@ -45,7 +45,8 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
               child: Text('Catatan gagal dimuat: ${snapshot.error}'),
             );
           }
-          if (!snapshot.hasData && snapshot.connectionState != ConnectionState.done) {
+          if (!snapshot.hasData &&
+              snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
 
@@ -59,7 +60,10 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(note.title, style: Theme.of(context).textTheme.headlineSmall),
+                Text(
+                  note.title,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
                 const SizedBox(height: 12),
                 if (note.dirty)
                   const Chip(

@@ -4,15 +4,16 @@ import '../models/post.dart';
 
 class PostRepository {
   PostRepository({Dio? dio})
-      : _dio = dio ??
-            Dio(
-              BaseOptions(
-                baseUrl: 'https://jsonplaceholder.typicode.com',
-                connectTimeout: const Duration(seconds: 10),
-                receiveTimeout: const Duration(seconds: 10),
-                headers: {'Accept': 'application/json'},
-              ),
-            );
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              baseUrl: 'https://jsonplaceholder.typicode.com',
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 10),
+              headers: {'Accept': 'application/json'},
+            ),
+          );
 
   final Dio _dio;
 
@@ -23,9 +24,6 @@ class PostRepository {
       throw const FormatException('Respons API tidak berisi daftar post.');
     }
 
-    return data
-        .whereType<Map<String, dynamic>>()
-        .map(Post.fromJson)
-        .toList();
+    return data.whereType<Map<String, dynamic>>().map(Post.fromJson).toList();
   }
 }
