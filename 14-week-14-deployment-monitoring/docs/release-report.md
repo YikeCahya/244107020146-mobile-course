@@ -21,6 +21,12 @@ Catatan hasil sebelum rilis:
 
 Jalankan pemeriksaan yang sama pada commit kandidat sebelum distribusi dan tautkan hasil CI pada catatan rilis.
 
+## Hasil GitHub Actions
+
+- Workflow berhasil pada [run 50630961316](https://github.com/YikeCahya/244107020146-mobile-course/actions/runs/50630961316).
+- Commit run: `3b0023d`.
+- Artefak `android-builds` berisi APK dan AAB dari pipeline.
+
 ## Distribusi
 
 Internal testing Google Play dan Firebase App Distribution tidak dapat dijalankan karena proyek Firebase serta akses Play Console tidak tersedia di workspace. Sebagai alternatif terdokumentasi, artefak build dapat disimpan sebagai artefak GitHub Actions dan dibagikan privat kepada tester setelah peninjauan manual.
