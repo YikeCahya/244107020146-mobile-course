@@ -6,6 +6,8 @@ Pipeline GitHub Actions berada di [.github/workflows/ci.yml](../.github/workflow
 
 Workflow dijalankan untuk pull request ke `develop`/`main`, push ke `develop`, `main`, atau branch Week 13, serta lewat `workflow_dispatch`.
 
+Flutter CI dipatok ke versi `3.47.2` agar hasil format, analisis, test, dan build tidak berubah saat channel stable diperbarui.
+
 Pipeline melakukan:
 
 1. Setup Flutter dengan cache.
