@@ -32,6 +32,6 @@ Workflow tidak menggunakan secret. APK/AAB saat ini memakai signing debug yang d
 ## Hasil pemeriksaan lokal
 
 - Format: 23 file diperiksa, tidak ada perubahan tersisa.
-- Analisis: `flutter analyze --fatal-infos` lulus tanpa masalah.
+- Analisis: `flutter analyze` lulus; pipeline tidak memaksa info deprecation menjadi kegagalan.
 - Unit/widget test: 23 test lulus.
 - Build: APK release dan AAB release berhasil dibuat.
