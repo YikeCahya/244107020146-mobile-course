@@ -12,6 +12,18 @@ Fitur utama:
 Sinkronisasi catatan pada proyek ini masih berupa simulasi dan belum mengirim
 data ke server.
 
+## Beta monitoring
+
+Telemetry Firebase bersifat opt-in. Jalankan build beta hanya setelah konfigurasi
+FlutterFire Android tersedia:
+
+```powershell
+flutter run --dart-define=BETA_TELEMETRY_ENABLED=true
+```
+
+Event yang dicatat hanya nama aksi seperti `note_created` dan `notes_synced`,
+tanpa isi catatan, kredensial, email, atau identifier pengguna.
+
 ## Refactoring
 
 - Baris catatan menggunakan widget `NoteTile`; catatan yang masih dirty

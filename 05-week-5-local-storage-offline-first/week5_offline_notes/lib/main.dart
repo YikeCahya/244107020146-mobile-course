@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'ai/ai_service.dart';
+import 'core/beta_telemetry.dart';
 import 'data/local/note.dart';
 import 'data/models/post.dart';
 import 'data/repositories/note_repository.dart';
@@ -14,7 +15,9 @@ import 'pages/ai_chat_page.dart';
 import 'widgets/new_note_dialog.dart';
 import 'widgets/note_tile.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await BetaTelemetry.initialize();
   runApp(const MyApp());
 }
 
@@ -278,6 +281,7 @@ class _NotesPageState extends State<NotesPage> {
 
     try {
       await widget.repository.addNote(title: result.$1, body: result.$2);
+      await BetaTelemetry.logEvent('note_created');
       await _loadFirstPage(refreshDirtyCount: true);
     } catch (error) {
       if (mounted) _showMessage('Catatan gagal disimpan: $error');
@@ -298,6 +302,7 @@ class _NotesPageState extends State<NotesPage> {
     setState(() => _syncing = true);
     try {
       final count = await widget.syncService.syncNotes();
+      await BetaTelemetry.logEvent('notes_synced');
       await _loadFirstPage(refreshDirtyCount: true);
       if (mounted) {
         _showMessage(
