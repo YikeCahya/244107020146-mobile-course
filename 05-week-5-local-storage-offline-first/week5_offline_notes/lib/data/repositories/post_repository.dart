@@ -8,7 +8,10 @@ class PostRepository {
           dio ??
           Dio(
             BaseOptions(
-              baseUrl: 'https://jsonplaceholder.typicode.com',
+              baseUrl: const String.fromEnvironment(
+                'POSTS_API_BASE_URL',
+                defaultValue: 'https://jsonplaceholder.typicode.com',
+              ),
               connectTimeout: const Duration(seconds: 10),
               receiveTimeout: const Duration(seconds: 10),
               headers: {'Accept': 'application/json'},

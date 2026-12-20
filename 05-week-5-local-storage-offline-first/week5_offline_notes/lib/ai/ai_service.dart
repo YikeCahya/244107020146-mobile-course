@@ -96,7 +96,14 @@ class AiService {
 }
 
 class SecureAiKeyStore implements AiKeyStore {
-  SecureAiKeyStore({this.storage = const FlutterSecureStorage()});
+  SecureAiKeyStore({
+    this.storage = const FlutterSecureStorage(
+      aOptions: AndroidOptions(
+        storageNamespace: 'week5_secure',
+        migrateWithBackup: false,
+      ),
+    ),
+  });
 
   static const _storageKey = 'gemini_api_key';
   final FlutterSecureStorage storage;
@@ -136,9 +143,13 @@ class SecureAiKeyStore implements AiKeyStore {
 class GeminiTextGenerator implements AiTextGenerator {
   GeminiTextGenerator({Dio? dio}) : _dio = dio ?? Dio();
 
+  static const _baseUrl = String.fromEnvironment(
+    'GEMINI_API_BASE_URL',
+    defaultValue: 'https://generativelanguage.googleapis.com',
+  );
+  static const _model = 'gemini-3.5-flash-lite';
   static const _endpoint =
-      'https://generativelanguage.googleapis.com/v1beta/models/'
-      'gemini-3.5-flash-lite:streamGenerateContent';
+      '$_baseUrl/v1beta/models/$_model:streamGenerateContent';
 
   final Dio _dio;
 
