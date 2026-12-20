@@ -37,3 +37,9 @@ Workflow tidak menggunakan secret. APK/AAB saat ini memakai signing debug yang d
 - Analisis: `flutter analyze` lulus; pipeline tidak memaksa info deprecation menjadi kegagalan.
 - Unit/widget test: 23 test lulus.
 - Build: APK release dan AAB release berhasil dibuat.
+
+## Hasil GitHub Actions
+
+- Run berhasil: [Flutter CI run 50623955996](https://github.com/YikeCahya/244107020146-mobile-course/actions/runs/50623955996)
+- Commit: `6c8550d`
+- Artefak: `android-builds` berisi `app-release.apk` dan `app-release.aab`, berlaku 7 hari.
