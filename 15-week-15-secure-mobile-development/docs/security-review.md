@@ -64,3 +64,9 @@ Prompt review awal memetakan kode ke M1/M5/M6/M8/M9/M10. Hasil berikut diverifik
 - AAB release obfuscated berhasil dibangun pada `build/app/outputs/bundle/release/app-release.aab`.
 - Simbol split disimpan pada `build/symbols/apk` dan `build/symbols/appbundle`.
 - Pemindaian manual tidak menemukan API key atau password nyata pada kode proyek target.
+
+## Bukti GitHub Actions
+
+- Workflow lulus pada [run 50637261232](https://github.com/YikeCahya/244107020146-mobile-course/actions/runs/50637261232).
+- Commit: `ce6e6ec`.
+- Artefak `android-builds` berhasil diunggah berisi APK/AAB dan simbol build.
