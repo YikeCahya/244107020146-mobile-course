@@ -10,6 +10,7 @@ on:
       - develop
       - main
       - feat/week13-ci-cd-automation
+      - feat/week14-deployment-monitoring
   workflow_dispatch:
 
 permissions:
